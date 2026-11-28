@@ -12,4 +12,5 @@ export interface FamiliaInvitada {
   telefono: string;
   mensajeFamilia: string;
   estado: EstadoInvitacion;
+  puedeSubirFotos?: boolean;
 }

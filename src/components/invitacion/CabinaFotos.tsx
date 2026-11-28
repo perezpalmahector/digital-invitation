@@ -23,6 +23,7 @@ import {
 interface CabinaFotosProps {
     familiaId?: string;
     nombreFamilia?: string;
+    puedeSubirFotos?: boolean;
 }
 
 interface ObjetoColocado {
@@ -48,6 +49,7 @@ const cargarImagen = (src: string): Promise<HTMLImageElement> =>
 export const CabinaFotos: React.FC<CabinaFotosProps> = ({
     familiaId,
     nombreFamilia = "Invitado Especial",
+    puedeSubirFotos,
 }) => {
     const { cabinaFotos, colores } = invitacionConfig;
     const inputArchivoRef = useRef<HTMLInputElement | null>(null);
@@ -83,8 +85,11 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
     const habilitada = cabinaFotos?.habilitada ?? false;
     const soloPruebas = cabinaFotos?.soloFamiliasPrueba ?? true;
     const listaPruebas = cabinaFotos?.familiasPruebaIds ?? [];
+    const permisoFamilia = puedeSubirFotos !== false;
     const tieneAcceso =
-        habilitada && (!soloPruebas || listaPruebas.includes(idFamiliaActual));
+        habilitada &&
+        permisoFamilia &&
+        (!soloPruebas || listaPruebas.includes(idFamiliaActual));
 
     useEffect(() => {
         if (!tieneAcceso || !cabinaFotos?.mostrarGaleriaPublica) return;

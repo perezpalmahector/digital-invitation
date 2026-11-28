@@ -213,7 +213,9 @@ const InvitacionPage = () => {
                     <CabinaFotos
                         familiaId={familia?.id}
                         nombreFamilia={familia?.familia}
+                        puedeSubirFotos={familia?.puedeSubirFotos}
                     />
+
 
                     <Confirmacion
                         familiaId={familia?.id}

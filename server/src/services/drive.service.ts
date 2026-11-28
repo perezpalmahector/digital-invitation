@@ -10,6 +10,7 @@ export interface FamiliaRecord {
   telefono: string;
   estado: string;
   mensajeFamilia: string;
+  puedeSubirFotos?: boolean;
   [key: string]: unknown;
 }
 
@@ -52,12 +53,7 @@ const descargarSemillaDesdeDrive = async (): Promise<FamiliaRecord[]> => {
     return [];
   }
 };
-// =========================================
-// 1. CONSULTAR FAMILIAS DESDE SUPABASE
-// =========================================
-// =========================================
-// 1. CONSULTAR FAMILIAS DESDE SUPABASE
-// =========================================
+
 // =========================================
 // 1. CONSULTAR FAMILIAS DESDE SUPABASE (ORDENADAS A-Z)
 // =========================================
@@ -122,6 +118,7 @@ export const guardarFamiliasDrive = async (
     telefono: f.telefono || "",
     estado: f.estado || "pendiente",
     mensajeFamilia: f.mensajeFamilia || "",
+    puedeSubirFotos: f.puedeSubirFotos !== false,
     actualizado_en: new Date().toISOString(),
   }));
 

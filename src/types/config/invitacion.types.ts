@@ -47,6 +47,7 @@ export interface InvitacionConfig {
     mostrarGaleriaPublica: boolean;
     titulo: string;
     subtitulo: string;
+    maxFotosPorFamilia?: number;
     marcos?: {
       id: string;
       etiqueta: string;

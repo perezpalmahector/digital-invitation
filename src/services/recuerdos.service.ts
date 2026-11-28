@@ -51,3 +51,44 @@ export const obtenerRecuerdosAprobados = async (): Promise<RecuerdoFoto[]> => {
     return [];
   }
 };
+export const obtenerTodosLosRecuerdosAdmin = async (): Promise<
+  RecuerdoFoto[]
+> => {
+  const response = await fetch(`${API_RECUERDOS_URL}/admin`);
+  const resultado = await response.json();
+  if (!response.ok || !resultado.success) {
+    throw new Error(resultado.message || "Error al consultar recuerdos.");
+  }
+  return Array.isArray(resultado.data)
+    ? (resultado.data as RecuerdoFoto[])
+    : [];
+};
+
+export const cambiarAprobacionRecuerdo = async (
+  id: string,
+  aprobada: boolean,
+): Promise<void> => {
+  const response = await fetch(
+    `${API_RECUERDOS_URL}/${encodeURIComponent(id)}/aprobar`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ aprobada }),
+    },
+  );
+  const resultado = await response.json();
+  if (!response.ok || !resultado.success) {
+    throw new Error(resultado.message || "No se pudo cambiar el estado.");
+  }
+};
+
+export const eliminarRecuerdoAdmin = async (id: string): Promise<void> => {
+  const response = await fetch(
+    `${API_RECUERDOS_URL}/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+  const resultado = await response.json();
+  if (!response.ok || !resultado.success) {
+    throw new Error(resultado.message || "No se pudo eliminar el recuerdo.");
+  }
+};

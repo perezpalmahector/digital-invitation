@@ -69,7 +69,8 @@ const TablaFamilias = () => {
         ninos: 0,
         telefono: "",
         mensajeFamilia: "",
-        estado: "pendiente"
+        estado: "pendiente",
+        puedeSubirFotos: true
     });
 
     // =========================================
@@ -125,7 +126,8 @@ const TablaFamilias = () => {
             ninos: familia.ninos,
             telefono: familia.telefono,
             mensajeFamilia: familia.mensajeFamilia,
-            estado: familia.estado
+            estado: familia.estado,
+            puedeSubirFotos: familia.puedeSubirFotos !== false,
         });
         setErrorOperacion("");
         setFormularioAbierto(true);
@@ -928,6 +930,28 @@ Por favor, confirmen su asistencia dentro de la invitación. ¡Los esperamos con
                                                 maxLength={1000}
                                             />
                                         </label>
+                                        <label
+                                            style={{
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: "8px",
+                                                cursor: "pointer",
+                                                marginTop: "6px",
+                                            }}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={formulario.puedeSubirFotos !== false}
+                                                onChange={(event) =>
+                                                    setFormulario({
+                                                        ...formulario,
+                                                        puedeSubirFotos: event.target.checked,
+                                                    })
+                                                }
+                                            />
+                                            <span>Permitir subir fotos en cabina</span>
+                                        </label>
+
                                     </div>
 
                                     <div className="familia-form-actions">

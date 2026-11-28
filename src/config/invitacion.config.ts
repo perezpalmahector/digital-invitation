@@ -170,6 +170,7 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
     titulo: "Recuerdo Fotográfico",
     subtitulo:
       "Tómate una selfie, elige un marco y ajusta un accesorio con tu dedo para dejarle un recuerdo especial a Mary.",
+    maxFotosPorFamilia: 5,
     marcos: [
       {
         id: "gala-rectangular",
