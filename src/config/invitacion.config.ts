@@ -176,6 +176,16 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
         etiqueta: "Marco Gala XVIII",
         archivo: "/images/cabina/marcos/marco-rectangular.png",
       },
+      {
+        id: "marco-enredados",
+        etiqueta: "Marco enredados",
+        archivo: "/images/cabina/marcos/marco-enredados.png",
+      },
+      {
+        id: "marco-corazon",
+        etiqueta: "Marco corazón",
+        archivo: "/images/cabina/marcos/marco-corazon.png",
+      },
     ],
     objetos: [
       {
