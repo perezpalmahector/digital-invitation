@@ -25,6 +25,17 @@ interface CabinaFotosProps {
     nombreFamilia?: string;
 }
 
+interface ObjetoColocado {
+    uid: string;
+    id: string;
+    etiqueta: string;
+    archivo: string;
+    posX: number;
+    posY: number;
+    escala: number;
+    rotacion: number;
+}
+
 const cargarImagen = (src: string): Promise<HTMLImageElement> =>
     new Promise((resolve, reject) => {
         const img = new Image();
@@ -51,12 +62,13 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
         useState<HTMLImageElement | null>(null);
     const [fotoBaseUrl, setFotoBaseUrl] = useState<string>("");
     const [marcoId, setMarcoId] = useState<string>(primerMarcoId);
-    const [objetoId, setObjetoId] = useState<string>("ninguno");
 
-    const [posX, setPosX] = useState<number>(0.5);
-    const [posY, setPosY] = useState<number>(0.22);
-    const [escalaObj, setEscalaObj] = useState<number>(0.42);
-    const [rotacionObj, setRotacionObj] = useState<number>(0);
+    const [objetosColocados, setObjetosColocados] = useState<ObjetoColocado[]>(
+        []
+    );
+    const [objetoSeleccionadoUid, setObjetoSeleccionadoUid] = useState<
+        string | null
+    >(null);
     const [arrastrando, setArrastrando] = useState<boolean>(false);
 
     const [mensaje, setMensaje] = useState("");
@@ -84,17 +96,55 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
     }
 
     const marcoActivo = marcosConfig.find((m) => m.id === marcoId);
-    const objetoActivo = objetosConfig.find((o) => o.id === objetoId);
+    const objetoSeleccionado = objetosColocados.find(
+        (o) => o.uid === objetoSeleccionadoUid
+    );
 
-    const seleccionarObjeto = (nuevoId: string) => {
-        setObjetoId(nuevoId);
-        const encontrado = objetosConfig.find((o) => o.id === nuevoId);
-        if (encontrado) {
-            setPosX(0.5);
-            setPosY(encontrado.posYInicial ?? 0.25);
-            setEscalaObj(encontrado.escalaInicial ?? 0.42);
-            setRotacionObj(0);
+    const agregarOQuitarObjeto = (nuevoId: string) => {
+        if (nuevoId === "ninguno") {
+            setObjetosColocados([]);
+            setObjetoSeleccionadoUid(null);
+            return;
         }
+
+        const yaExiste = objetosColocados.find((o) => o.id === nuevoId);
+        if (yaExiste) {
+            const filtrados = objetosColocados.filter((o) => o.id !== nuevoId);
+            setObjetosColocados(filtrados);
+            setObjetoSeleccionadoUid(filtrados.at(-1)?.uid ?? null);
+            return;
+        }
+
+        const configObj = objetosConfig.find((o) => o.id === nuevoId);
+        if (!configObj) return;
+
+        const base =
+            objetosColocados.length >= 2
+                ? objetosColocados.slice(1)
+                : objetosColocados;
+        const nuevoUid = `${nuevoId}-${Date.now()}`;
+        const nuevoItem: ObjetoColocado = {
+            uid: nuevoUid,
+            id: configObj.id,
+            etiqueta: configObj.etiqueta,
+            archivo: configObj.archivo,
+            posX: 0.5,
+            posY: configObj.posYInicial ?? 0.25,
+            escala: configObj.escalaInicial ?? 0.42,
+            rotacion: 0,
+        };
+
+        setObjetosColocados([...base, nuevoItem]);
+        setObjetoSeleccionadoUid(nuevoUid);
+    };
+
+    const actualizarObjetoActivo = (cambios: Partial<ObjetoColocado>) => {
+        if (!objetoSeleccionadoUid) return;
+        setObjetosColocados((prev) =>
+            prev.map((item) =>
+                item.uid === objetoSeleccionadoUid ? { ...item, ...cambios } : item
+            )
+        );
     };
 
     const manejarSeleccionFoto = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -119,12 +169,11 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
 
     const actualizarPosicionPuntero = (clientX: number, clientY: number) => {
         const cont = contenedorPreviewRef.current;
-        if (!cont) return;
+        if (!cont || !objetoSeleccionadoUid) return;
         const rect = cont.getBoundingClientRect();
         const nx = Math.min(0.95, Math.max(0.05, (clientX - rect.left) / rect.width));
         const ny = Math.min(0.95, Math.max(0.05, (clientY - rect.top) / rect.height));
-        setPosX(nx);
-        setPosY(ny);
+        actualizarObjetoActivo({ posX: nx, posY: ny });
     };
 
     const generarImagenFinalBase64 = async (): Promise<string> => {
@@ -146,14 +195,14 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
         ctx.clearRect(0, 0, w, h);
         ctx.drawImage(imagenOriginal, 0, 0, w, h);
 
-        if (objetoActivo) {
-            const imgObj = await cargarImagen(objetoActivo.archivo);
-            const anchoObj = w * escalaObj;
+        for (const obj of objetosColocados) {
+            const imgObj = await cargarImagen(obj.archivo);
+            const anchoObj = w * obj.escala;
             const altoObj = anchoObj * (imgObj.height / imgObj.width);
 
             ctx.save();
-            ctx.translate(w * posX, h * posY);
-            ctx.rotate((rotacionObj * Math.PI) / 180);
+            ctx.translate(w * obj.posX, h * obj.posY);
+            ctx.rotate((obj.rotacion * Math.PI) / 180);
             ctx.drawImage(imgObj, -anchoObj / 2, -altoObj / 2, anchoObj, altoObj);
             ctx.restore();
         }
@@ -175,7 +224,7 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
 
             const imagenFinal = await generarImagenFinalBase64();
             const etiquetaTematica =
-                [marcoActivo?.etiqueta, objetoActivo?.etiqueta]
+                [marcoActivo?.etiqueta, ...objetosColocados.map((o) => o.etiqueta)]
                     .filter(Boolean)
                     .join(" + ") || "Natural";
 
@@ -192,7 +241,8 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
             setImagenOriginal(null);
             setFotoBaseUrl("");
             setMensaje("");
-            setObjetoId("ninguno");
+            setObjetosColocados([]);
+            setObjetoSeleccionadoUid(null);
         } catch (err) {
             console.error(err);
             setErrorMsg(
@@ -347,13 +397,13 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                             <div
                                 ref={contenedorPreviewRef}
                                 onPointerDown={(e) => {
-                                    if (!objetoActivo) return;
+                                    if (!objetoSeleccionadoUid) return;
                                     setArrastrando(true);
                                     e.currentTarget.setPointerCapture(e.pointerId);
                                     actualizarPosicionPuntero(e.clientX, e.clientY);
                                 }}
                                 onPointerMove={(e) => {
-                                    if (!arrastrando || !objetoActivo) return;
+                                    if (!arrastrando || !objetoSeleccionadoUid) return;
                                     actualizarPosicionPuntero(e.clientX, e.clientY);
                                 }}
                                 onPointerUp={() => setArrastrando(false)}
@@ -366,9 +416,9 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                     overflow: "hidden",
                                     border: `2px solid ${estiloColores.doradoChampagne}`,
                                     boxShadow: "0 8px 22px rgba(90,60,60,0.16)",
-                                    touchAction: objetoActivo ? "none" : "auto",
+                                    touchAction: objetosColocados.length > 0 ? "none" : "auto",
                                     userSelect: "none",
-                                    cursor: objetoActivo ? "grab" : "default",
+                                    cursor: objetosColocados.length > 0 ? "grab" : "default",
                                 }}
                             >
                                 <img
@@ -378,22 +428,38 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                     style={{ width: "100%", display: "block" }}
                                 />
 
-                                {objetoActivo && (
-                                    <img
-                                        src={objetoActivo.archivo}
-                                        alt={objetoActivo.etiqueta}
-                                        draggable={false}
-                                        style={{
-                                            position: "absolute",
-                                            left: `${posX * 100}%`,
-                                            top: `${posY * 100}%`,
-                                            width: `${escalaObj * 100}%`,
-                                            transform: `translate(-50%, -50%) rotate(${rotacionObj}deg)`,
-                                            pointerEvents: "none",
-                                            filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.35))",
-                                        }}
-                                    />
-                                )}
+                                {objetosColocados.map((obj) => {
+                                    const esActivo = obj.uid === objetoSeleccionadoUid;
+                                    return (
+                                        <img
+                                            key={obj.uid}
+                                            src={obj.archivo}
+                                            alt={obj.etiqueta}
+                                            draggable={false}
+                                            onPointerDown={(e) => {
+                                                e.stopPropagation();
+                                                setObjetoSeleccionadoUid(obj.uid);
+                                                setArrastrando(true);
+                                                contenedorPreviewRef.current?.setPointerCapture(
+                                                    e.pointerId
+                                                );
+                                            }}
+                                            style={{
+                                                position: "absolute",
+                                                left: `${obj.posX * 100}%`,
+                                                top: `${obj.posY * 100}%`,
+                                                width: `${obj.escala * 100}%`,
+                                                transform: `translate(-50%, -50%) rotate(${obj.rotacion}deg)`,
+                                                cursor: "grab",
+                                                outline: esActivo
+                                                    ? `1.5px dashed ${estiloColores.doradoChampagne}`
+                                                    : "none",
+                                                borderRadius: "8px",
+                                                filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.35))",
+                                            }}
+                                        />
+                                    );
+                                })}
 
                                 {marcoActivo && (
                                     <img
@@ -412,7 +478,7 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                 )}
                             </div>
 
-                            {objetoActivo && (
+                            {objetoSeleccionado && (
                                 <div
                                     style={{
                                         maxWidth: "350px",
@@ -435,7 +501,9 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                         }}
                                     >
                                         <Move size={13} color={estiloColores.doradoChampagne} />
-                                        <span>Arrastra el accesorio sobre la foto con tu dedo</span>
+                                        <span>
+                                            Editando: <strong>{objetoSeleccionado.etiqueta}</strong>
+                                        </span>
                                     </p>
 
                                     <div style={{ display: "grid", gap: "0.45rem" }}>
@@ -457,8 +525,12 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                                 min={0.18}
                                                 max={0.85}
                                                 step={0.02}
-                                                value={escalaObj}
-                                                onChange={(e) => setEscalaObj(Number(e.target.value))}
+                                                value={objetoSeleccionado.escala}
+                                                onChange={(e) =>
+                                                    actualizarObjetoActivo({
+                                                        escala: Number(e.target.value),
+                                                    })
+                                                }
                                                 style={{ flex: 1, accentColor: estiloColores.paloDeRosa }}
                                             />
                                         </label>
@@ -481,8 +553,12 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                                 min={-45}
                                                 max={45}
                                                 step={1}
-                                                value={rotacionObj}
-                                                onChange={(e) => setRotacionObj(Number(e.target.value))}
+                                                value={objetoSeleccionado.rotacion}
+                                                onChange={(e) =>
+                                                    actualizarObjetoActivo({
+                                                        rotacion: Number(e.target.value),
+                                                    })
+                                                }
                                                 style={{ flex: 1, accentColor: estiloColores.paloDeRosa }}
                                             />
                                         </label>
@@ -565,7 +641,7 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                 }}
                             >
                                 <Sparkles size={14} color={estiloColores.doradoChampagne} />
-                                <span>2. Agrega un accesorio (opcional):</span>
+                                <span>2. Agrega hasta 2 accesorios (opcional):</span>
                             </p>
                             <div
                                 style={{
@@ -578,7 +654,7 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                             >
                                 <button
                                     type="button"
-                                    onClick={() => seleccionarObjeto("ninguno")}
+                                    onClick={() => agregarOQuitarObjeto("ninguno")}
                                     style={{
                                         padding: "6px 12px",
                                         borderRadius: "999px",
@@ -587,48 +663,50 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                         cursor: "pointer",
                                         border: `1px solid ${estiloColores.rosaRubor}`,
                                         backgroundColor:
-                                            objetoId === "ninguno"
+                                            objetosColocados.length === 0
                                                 ? estiloColores.paloDeRosa
                                                 : estiloColores.blancoHueso,
-                                        color: objetoId === "ninguno" ? "#ffffff" : "#5C3A3C",
+                                        color: objetosColocados.length === 0 ? "#ffffff" : "#5C3A3C",
                                     }}
                                 >
                                     Ninguno
                                 </button>
-                                {objetosConfig.map((obj) => (
-                                    <button
-                                        key={obj.id}
-                                        type="button"
-                                        onClick={() => seleccionarObjeto(obj.id)}
-                                        style={{
-                                            display: "inline-flex",
-                                            alignItems: "center",
-                                            gap: "6px",
-                                            padding: "5px 12px",
-                                            borderRadius: "999px",
-                                            fontSize: "0.8rem",
-                                            fontWeight: 600,
-                                            cursor: "pointer",
-                                            border: `1px solid ${estiloColores.doradoChampagne}`,
-                                            backgroundColor:
-                                                objetoId === obj.id
+                                {objetosConfig.map((obj) => {
+                                    const activo = objetosColocados.some((o) => o.id === obj.id);
+                                    return (
+                                        <button
+                                            key={obj.id}
+                                            type="button"
+                                            onClick={() => agregarOQuitarObjeto(obj.id)}
+                                            style={{
+                                                display: "inline-flex",
+                                                alignItems: "center",
+                                                gap: "6px",
+                                                padding: "5px 12px",
+                                                borderRadius: "999px",
+                                                fontSize: "0.8rem",
+                                                fontWeight: 600,
+                                                cursor: "pointer",
+                                                border: `1px solid ${estiloColores.doradoChampagne}`,
+                                                backgroundColor: activo
                                                     ? estiloColores.paloDeRosa
                                                     : estiloColores.blancoHueso,
-                                            color: objetoId === obj.id ? "#ffffff" : "#5C3A3C",
-                                        }}
-                                    >
-                                        <img
-                                            src={obj.archivo}
-                                            alt=""
-                                            style={{
-                                                width: "18px",
-                                                height: "18px",
-                                                objectFit: "contain",
+                                                color: activo ? "#ffffff" : "#5C3A3C",
                                             }}
-                                        />
-                                        <span>{obj.etiqueta}</span>
-                                    </button>
-                                ))}
+                                        >
+                                            <img
+                                                src={obj.archivo}
+                                                alt=""
+                                                style={{
+                                                    width: "18px",
+                                                    height: "18px",
+                                                    objectFit: "contain",
+                                                }}
+                                            />
+                                            <span>{obj.etiqueta}</span>
+                                        </button>
+                                    );
+                                })}
                             </div>
 
                             <textarea
@@ -647,7 +725,6 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                     fontFamily: "inherit",
                                 }}
                             />
-
                             <div style={{ marginBottom: "1.25rem" }}>
                                 <button
                                     type="button"
@@ -678,6 +755,7 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                     )}
                                 </button>
                             </div>
+
                             <div
                                 style={{
                                     display: "flex",
@@ -691,6 +769,8 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                     onClick={() => {
                                         setImagenOriginal(null);
                                         setFotoBaseUrl("");
+                                        setObjetosColocados([]);
+                                        setObjetoSeleccionadoUid(null);
                                     }}
                                     style={{
                                         display: "inline-flex",
@@ -848,3 +928,4 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
 };
 
 export default CabinaFotos;
+
