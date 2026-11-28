@@ -169,7 +169,58 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
     mostrarGaleriaPublica: true,
     titulo: "Recuerdo Fotográfico",
     subtitulo:
-      "Tómate una selfie especial, elige un marco temático y déjale un recuerdo inolvidable a Mary.",
+      "Tómate una selfie, elige un marco y ajusta un accesorio con tu dedo para dejarle un recuerdo especial a Mary.",
+    marcos: [
+      {
+        id: "gala-rectangular",
+        etiqueta: "Marco Gala XVIII",
+        archivo: "/images/cabina/marcos/marco-rectangular.png",
+      },
+    ],
+    objetos: [
+      {
+        id: "corona",
+        etiqueta: "Corona",
+        archivo: "/images/cabina/objetos/Corona.png",
+        escalaInicial: 0.36,
+        posYInicial: 0.16,
+      },
+      {
+        id: "sombrero-dama",
+        etiqueta: "Sombrero Dama",
+        archivo: "/images/cabina/objetos/sombrero-dama.png",
+        escalaInicial: 0.48,
+        posYInicial: 0.15,
+      },
+      {
+        id: "sombrero-caballero",
+        etiqueta: "Sombrero Caballero",
+        archivo: "/images/cabina/objetos/sombrero-caballero.png",
+        escalaInicial: 0.46,
+        posYInicial: 0.15,
+      },
+      {
+        id: "gafas-mujer",
+        etiqueta: "Gafas Dama",
+        archivo: "/images/cabina/objetos/gafas-mujer.png",
+        escalaInicial: 0.42,
+        posYInicial: 0.42,
+      },
+      {
+        id: "gafas-hombre",
+        etiqueta: "Gafas Caballero",
+        archivo: "/images/cabina/objetos/gafas-hombre.png",
+        escalaInicial: 0.42,
+        posYInicial: 0.42,
+      },
+      {
+        id: "gafas-fiesta",
+        etiqueta: "Gafas Fiesta",
+        archivo: "/images/cabina/objetos/gafas.png",
+        escalaInicial: 0.42,
+        posYInicial: 0.42,
+      },
+    ],
   },
 
   ubicaciones: {

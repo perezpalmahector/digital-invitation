@@ -47,5 +47,17 @@ export interface InvitacionConfig {
     mostrarGaleriaPublica: boolean;
     titulo: string;
     subtitulo: string;
+    marcos?: {
+      id: string;
+      etiqueta: string;
+      archivo: string;
+    }[];
+    objetos?: {
+      id: string;
+      etiqueta: string;
+      archivo: string;
+      escalaInicial?: number;
+      posYInicial?: number;
+    }[];
   };
 }

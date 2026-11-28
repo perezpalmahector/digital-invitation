@@ -9,6 +9,9 @@ import {
     Globe,
     CheckCircle2,
     Image as ImageIcon,
+    Move,
+    ZoomIn,
+    RotateCw,
 } from "lucide-react";
 import { invitacionConfig } from "../../config/invitacion.config";
 import {
@@ -22,42 +25,46 @@ interface CabinaFotosProps {
     nombreFamilia?: string;
 }
 
-type TematicaId = "natural" | "gala" | "pirata" | "corona" | "fiesta";
-
-interface TematicaOpcion {
-    id: TematicaId;
-    etiqueta: string;
-    emoji: string;
-}
-
-const TEMATICAS: TematicaOpcion[] = [
-    { id: "natural", etiqueta: "Natural", emoji: "✨" },
-    { id: "gala", etiqueta: "XVIII Gala", emoji: "👑" },
-    { id: "pirata", etiqueta: "Pirata", emoji: "🏴‍☠️" },
-    { id: "corona", etiqueta: "Realeza", emoji: "💎" },
-    { id: "fiesta", etiqueta: "Fiesta VIP", emoji: "🥂" },
-];
+const cargarImagen = (src: string): Promise<HTMLImageElement> =>
+    new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+    });
 
 export const CabinaFotos: React.FC<CabinaFotosProps> = ({
     familiaId,
     nombreFamilia = "Invitado Especial",
 }) => {
-    const { cabinaFotos, general, colores } = invitacionConfig;
+    const { cabinaFotos, colores } = invitacionConfig;
     const inputArchivoRef = useRef<HTMLInputElement | null>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const contenedorPreviewRef = useRef<HTMLDivElement | null>(null);
 
-    const [imagenOriginal, setImagenOriginal] = useState<HTMLImageElement | null>(
-        null
-    );
-    const [previewFinal, setPreviewFinal] = useState<string>("");
-    const [tematica, setTematica] = useState<TematicaId>("gala");
+    const marcosConfig = cabinaFotos?.marcos ?? [];
+    const objetosConfig = cabinaFotos?.objetos ?? [];
+    const primerMarcoId = marcosConfig.at(0)?.id ?? "ninguno";
+
+    const [imagenOriginal, setImagenOriginal] =
+        useState<HTMLImageElement | null>(null);
+    const [fotoBaseUrl, setFotoBaseUrl] = useState<string>("");
+    const [marcoId, setMarcoId] = useState<string>(primerMarcoId);
+    const [objetoId, setObjetoId] = useState<string>("ninguno");
+
+    const [posX, setPosX] = useState<number>(0.5);
+    const [posY, setPosY] = useState<number>(0.22);
+    const [escalaObj, setEscalaObj] = useState<number>(0.42);
+    const [rotacionObj, setRotacionObj] = useState<number>(0);
+    const [arrastrando, setArrastrando] = useState<boolean>(false);
+
     const [mensaje, setMensaje] = useState("");
     const [permitirPublicar, setPermitirPublicar] = useState(true);
     const [subiendo, setSubiendo] = useState(false);
     const [enviadoOk, setEnviadoOk] = useState(false);
     const [errorMsg, setErrorMsg] = useState("");
     const [galeriaAprobada, setGaleriaAprobada] = useState<RecuerdoFoto[]>([]);
-
     const params = new URLSearchParams(window.location.search);
     const idFamiliaActual = familiaId || params.get("familia") || "";
 
@@ -72,12 +79,62 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
         void obtenerRecuerdosAprobados().then(setGaleriaAprobada);
     }, [tieneAcceso, cabinaFotos?.mostrarGaleriaPublica]);
 
-    useEffect(() => {
-        if (!imagenOriginal || !canvasRef.current) return;
+    if (!tieneAcceso) {
+        return null;
+    }
+
+    const marcoActivo = marcosConfig.find((m) => m.id === marcoId);
+    const objetoActivo = objetosConfig.find((o) => o.id === objetoId);
+
+    const seleccionarObjeto = (nuevoId: string) => {
+        setObjetoId(nuevoId);
+        const encontrado = objetosConfig.find((o) => o.id === nuevoId);
+        if (encontrado) {
+            setPosX(0.5);
+            setPosY(encontrado.posYInicial ?? 0.25);
+            setEscalaObj(encontrado.escalaInicial ?? 0.42);
+            setRotacionObj(0);
+        }
+    };
+
+    const manejarSeleccionFoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const archivo = e.target.files?.item(0);
+        if (!archivo) return;
+
+        setErrorMsg("");
+        setEnviadoOk(false);
+
+        const lector = new FileReader();
+        lector.onload = () => {
+            const dataUrl = lector.result as string;
+            const img = new Image();
+            img.onload = () => {
+                setImagenOriginal(img);
+                setFotoBaseUrl(dataUrl);
+            };
+            img.src = dataUrl;
+        };
+        lector.readAsDataURL(archivo);
+    };
+
+    const actualizarPosicionPuntero = (clientX: number, clientY: number) => {
+        const cont = contenedorPreviewRef.current;
+        if (!cont) return;
+        const rect = cont.getBoundingClientRect();
+        const nx = Math.min(0.95, Math.max(0.05, (clientX - rect.left) / rect.width));
+        const ny = Math.min(0.95, Math.max(0.05, (clientY - rect.top) / rect.height));
+        setPosX(nx);
+        setPosY(ny);
+    };
+
+    const generarImagenFinalBase64 = async (): Promise<string> => {
+        if (!imagenOriginal || !canvasRef.current) {
+            throw new Error("No hay imagen cargada.");
+        }
 
         const canvas = canvasRef.current;
         const ctx = canvas.getContext("2d");
-        if (!ctx) return;
+        if (!ctx) throw new Error("No se pudo inicializar el lienzo.");
 
         const maxAncho = 1080;
         const escala = Math.min(1, maxAncho / imagenOriginal.width);
@@ -86,115 +143,56 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
 
         canvas.width = w;
         canvas.height = h;
-
         ctx.clearRect(0, 0, w, h);
         ctx.drawImage(imagenOriginal, 0, 0, w, h);
 
-        if (tematica === "gala") {
-            const margen = Math.round(w * 0.035);
-            ctx.strokeStyle = "#D4AF37";
-            ctx.lineWidth = Math.max(4, Math.round(w * 0.01));
-            ctx.strokeRect(margen, margen, w - margen * 2, h - margen * 2);
+        if (objetoActivo) {
+            const imgObj = await cargarImagen(objetoActivo.archivo);
+            const anchoObj = w * escalaObj;
+            const altoObj = anchoObj * (imgObj.height / imgObj.width);
 
-            const bandaH = Math.round(h * 0.12);
-            const grad = ctx.createLinearGradient(0, h - bandaH * 1.4, 0, h);
-            grad.addColorStop(0, "rgba(92, 58, 60, 0)");
-            grad.addColorStop(1, "rgba(92, 58, 60, 0.85)");
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, h - bandaH * 1.4, w, bandaH * 1.4);
-
-            ctx.fillStyle = "#F9F6F0";
-            ctx.font = `italic ${Math.round(w * 0.048)}px Georgia, serif`;
-            ctx.textAlign = "center";
-            ctx.fillText(
-                `✦ Mis XVIII Años · ${general.nombre} ✦`,
-                w / 2,
-                h - Math.round(bandaH * 0.42)
-            );
-        } else if (tematica === "pirata") {
-            ctx.fillStyle = "rgba(180, 130, 70, 0.14)";
-            ctx.fillRect(0, 0, w, h);
-
-            ctx.strokeStyle = "#5C3A21";
-            ctx.lineWidth = Math.max(8, Math.round(w * 0.022));
-            ctx.strokeRect(0, 0, w, h);
-
-            ctx.font = `${Math.round(w * 0.22)}px serif`;
-            ctx.textAlign = "center";
-            ctx.fillText("🏴‍☠️", w * 0.82, h * 0.18);
-            ctx.fillText("🦜", w * 0.16, h * 0.88);
-
-            ctx.fillStyle = "#FFF8E7";
-            ctx.strokeStyle = "#3E2723";
-            ctx.lineWidth = Math.max(3, Math.round(w * 0.008));
-            ctx.font = `bold ${Math.round(w * 0.046)}px Georgia, serif`;
-            const textoPirata = `¡Tripulación de ${general.nombre}!`;
-            ctx.strokeText(textoPirata, w / 2, h - Math.round(h * 0.05));
-            ctx.fillText(textoPirata, w / 2, h - Math.round(h * 0.05));
-        } else if (tematica === "corona") {
-            ctx.font = `${Math.round(w * 0.22)}px serif`;
-            ctx.textAlign = "center";
-            ctx.fillText("👑", w / 2, h * 0.17);
-
-            ctx.font = `${Math.round(w * 0.11)}px serif`;
-            ctx.fillText("✨", w * 0.18, h * 0.22);
-            ctx.fillText("✨", w * 0.82, h * 0.22);
-
-            ctx.strokeStyle = "#D4AF37";
-            ctx.lineWidth = Math.max(5, Math.round(w * 0.012));
-            ctx.strokeRect(12, 12, w - 24, h - 24);
-        } else if (tematica === "fiesta") {
-            ctx.font = `${Math.round(w * 0.2)}px serif`;
-            ctx.textAlign = "center";
-            ctx.fillText("🕶️", w / 2, h * 0.44);
-            ctx.font = `${Math.round(w * 0.13)}px serif`;
-            ctx.fillText("🥂", w * 0.16, h * 0.88);
-            ctx.fillText("🎉", w * 0.84, h * 0.88);
+            ctx.save();
+            ctx.translate(w * posX, h * posY);
+            ctx.rotate((rotacionObj * Math.PI) / 180);
+            ctx.drawImage(imgObj, -anchoObj / 2, -altoObj / 2, anchoObj, altoObj);
+            ctx.restore();
         }
 
-        setPreviewFinal(canvas.toDataURL("image/jpeg", 0.82));
-    }, [imagenOriginal, tematica, general.nombre]);
+        if (marcoActivo) {
+            const imgMarco = await cargarImagen(marcoActivo.archivo);
+            ctx.drawImage(imgMarco, 0, 0, w, h);
+        }
 
-    if (!tieneAcceso) {
-        return null;
-    }
-
-    const manejarSeleccionFoto = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const archivo = e.target.files?.[0];
-        if (!archivo) return;
-
-        setErrorMsg("");
-        setEnviadoOk(false);
-
-        const lector = new FileReader();
-        lector.onload = () => {
-            const img = new Image();
-            img.onload = () => setImagenOriginal(img);
-            img.src = lector.result as string;
-        };
-        lector.readAsDataURL(archivo);
+        return canvas.toDataURL("image/jpeg", 0.84);
     };
 
     const manejarGuardarRecuerdo = async () => {
-        if (!previewFinal || subiendo) return;
+        if (!imagenOriginal || subiendo) return;
 
         try {
             setSubiendo(true);
             setErrorMsg("");
 
+            const imagenFinal = await generarImagenFinalBase64();
+            const etiquetaTematica =
+                [marcoActivo?.etiqueta, objetoActivo?.etiqueta]
+                    .filter(Boolean)
+                    .join(" + ") || "Natural";
+
             await subirRecuerdoFoto({
                 familiaId: idFamiliaActual || "INVITADO",
                 nombreFamilia,
                 mensaje,
-                tematica,
-                imagenBase64Jpeg: previewFinal,
+                tematica: etiquetaTematica,
+                imagenBase64Jpeg: imagenFinal,
                 esPublicaSolicitada: permitirPublicar,
             });
 
             setEnviadoOk(true);
             setImagenOriginal(null);
-            setPreviewFinal("");
+            setFotoBaseUrl("");
             setMensaje("");
+            setObjetoId("ninguno");
         } catch (err) {
             console.error(err);
             setErrorMsg(
@@ -281,7 +279,7 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                         style={{ display: "none" }}
                     />
 
-                    {!previewFinal ? (
+                    {!fotoBaseUrl ? (
                         <div style={{ padding: "1.5rem 0.5rem" }}>
                             <div
                                 style={{
@@ -347,77 +345,297 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                     ) : (
                         <div>
                             <div
+                                ref={contenedorPreviewRef}
+                                onPointerDown={(e) => {
+                                    if (!objetoActivo) return;
+                                    setArrastrando(true);
+                                    e.currentTarget.setPointerCapture(e.pointerId);
+                                    actualizarPosicionPuntero(e.clientX, e.clientY);
+                                }}
+                                onPointerMove={(e) => {
+                                    if (!arrastrando || !objetoActivo) return;
+                                    actualizarPosicionPuntero(e.clientX, e.clientY);
+                                }}
+                                onPointerUp={() => setArrastrando(false)}
+                                onPointerCancel={() => setArrastrando(false)}
                                 style={{
-                                    maxWidth: "340px",
-                                    margin: "0 auto 1.25rem auto",
+                                    position: "relative",
+                                    maxWidth: "350px",
+                                    margin: "0 auto 0.75rem auto",
                                     borderRadius: "0.85rem",
                                     overflow: "hidden",
                                     border: `2px solid ${estiloColores.doradoChampagne}`,
                                     boxShadow: "0 8px 22px rgba(90,60,60,0.16)",
+                                    touchAction: objetoActivo ? "none" : "auto",
+                                    userSelect: "none",
+                                    cursor: objetoActivo ? "grab" : "default",
                                 }}
                             >
                                 <img
-                                    src={previewFinal}
-                                    alt="Vista previa de recuerdo"
+                                    src={fotoBaseUrl}
+                                    alt="Selfie base"
+                                    draggable={false}
                                     style={{ width: "100%", display: "block" }}
                                 />
+
+                                {objetoActivo && (
+                                    <img
+                                        src={objetoActivo.archivo}
+                                        alt={objetoActivo.etiqueta}
+                                        draggable={false}
+                                        style={{
+                                            position: "absolute",
+                                            left: `${posX * 100}%`,
+                                            top: `${posY * 100}%`,
+                                            width: `${escalaObj * 100}%`,
+                                            transform: `translate(-50%, -50%) rotate(${rotacionObj}deg)`,
+                                            pointerEvents: "none",
+                                            filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.35))",
+                                        }}
+                                    />
+                                )}
+
+                                {marcoActivo && (
+                                    <img
+                                        src={marcoActivo.archivo}
+                                        alt={marcoActivo.etiqueta}
+                                        draggable={false}
+                                        style={{
+                                            position: "absolute",
+                                            inset: 0,
+                                            width: "100%",
+                                            height: "100%",
+                                            objectFit: "fill",
+                                            pointerEvents: "none",
+                                        }}
+                                    />
+                                )}
+                            </div>
+
+                            {objetoActivo && (
+                                <div
+                                    style={{
+                                        maxWidth: "350px",
+                                        margin: "0 auto 1.1rem auto",
+                                        padding: "0.65rem 0.9rem",
+                                        borderRadius: "0.75rem",
+                                        backgroundColor: estiloColores.blancoHueso,
+                                        border: `1px solid ${estiloColores.rosaRubor}`,
+                                    }}
+                                >
+                                    <p
+                                        style={{
+                                            color: "#5C3A3C",
+                                            fontSize: "0.78rem",
+                                            margin: "0 0 0.5rem 0",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            justifyContent: "center",
+                                            gap: "5px",
+                                        }}
+                                    >
+                                        <Move size={13} color={estiloColores.doradoChampagne} />
+                                        <span>Arrastra el accesorio sobre la foto con tu dedo</span>
+                                    </p>
+
+                                    <div style={{ display: "grid", gap: "0.45rem" }}>
+                                        <label
+                                            style={{
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: "8px",
+                                                fontSize: "0.78rem",
+                                                color: "#5C3A3C",
+                                            }}
+                                        >
+                                            <ZoomIn size={14} color={estiloColores.paloDeRosa} />
+                                            <span style={{ minWidth: "54px", textAlign: "left" }}>
+                                                Tamaño
+                                            </span>
+                                            <input
+                                                type="range"
+                                                min={0.18}
+                                                max={0.85}
+                                                step={0.02}
+                                                value={escalaObj}
+                                                onChange={(e) => setEscalaObj(Number(e.target.value))}
+                                                style={{ flex: 1, accentColor: estiloColores.paloDeRosa }}
+                                            />
+                                        </label>
+
+                                        <label
+                                            style={{
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: "8px",
+                                                fontSize: "0.78rem",
+                                                color: "#5C3A3C",
+                                            }}
+                                        >
+                                            <RotateCw size={14} color={estiloColores.paloDeRosa} />
+                                            <span style={{ minWidth: "54px", textAlign: "left" }}>
+                                                Girar
+                                            </span>
+                                            <input
+                                                type="range"
+                                                min={-45}
+                                                max={45}
+                                                step={1}
+                                                value={rotacionObj}
+                                                onChange={(e) => setRotacionObj(Number(e.target.value))}
+                                                style={{ flex: 1, accentColor: estiloColores.paloDeRosa }}
+                                            />
+                                        </label>
+                                    </div>
+                                </div>
+                            )}
+
+                            <p
+                                style={{
+                                    color: "#5C3A3C",
+                                    fontSize: "0.84rem",
+                                    fontWeight: 600,
+                                    marginBottom: "0.45rem",
+                                }}
+                            >
+                                1. Elige un marco:
+                            </p>
+                            <div
+                                style={{
+                                    display: "flex",
+                                    gap: "0.45rem",
+                                    justifyContent: "center",
+                                    flexWrap: "wrap",
+                                    marginBottom: "1rem",
+                                }}
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setMarcoId("ninguno")}
+                                    style={{
+                                        padding: "6px 13px",
+                                        borderRadius: "999px",
+                                        fontSize: "0.82rem",
+                                        fontWeight: 600,
+                                        cursor: "pointer",
+                                        border: `1px solid ${estiloColores.doradoChampagne}`,
+                                        backgroundColor:
+                                            marcoId === "ninguno"
+                                                ? estiloColores.paloDeRosa
+                                                : estiloColores.blancoHueso,
+                                        color: marcoId === "ninguno" ? "#ffffff" : "#5C3A3C",
+                                    }}
+                                >
+                                    Sin marco
+                                </button>
+                                {marcosConfig.map((m) => (
+                                    <button
+                                        key={m.id}
+                                        type="button"
+                                        onClick={() => setMarcoId(m.id)}
+                                        style={{
+                                            padding: "6px 13px",
+                                            borderRadius: "999px",
+                                            fontSize: "0.82rem",
+                                            fontWeight: 600,
+                                            cursor: "pointer",
+                                            border: `1px solid ${estiloColores.doradoChampagne}`,
+                                            backgroundColor:
+                                                marcoId === m.id
+                                                    ? estiloColores.paloDeRosa
+                                                    : estiloColores.blancoHueso,
+                                            color: marcoId === m.id ? "#ffffff" : "#5C3A3C",
+                                        }}
+                                    >
+                                        {m.etiqueta}
+                                    </button>
+                                ))}
                             </div>
 
                             <p
                                 style={{
                                     color: "#5C3A3C",
-                                    fontSize: "0.85rem",
+                                    fontSize: "0.84rem",
                                     fontWeight: 600,
-                                    marginBottom: "0.5rem",
+                                    marginBottom: "0.45rem",
                                     display: "flex",
                                     alignItems: "center",
                                     justifyContent: "center",
                                     gap: "5px",
                                 }}
                             >
-                                <Sparkles size={15} color={estiloColores.doradoChampagne} />
-                                <span>Elige una temática para tu foto:</span>
+                                <Sparkles size={14} color={estiloColores.doradoChampagne} />
+                                <span>2. Agrega un accesorio (opcional):</span>
                             </p>
-
                             <div
                                 style={{
                                     display: "flex",
-                                    gap: "0.5rem",
+                                    gap: "0.45rem",
                                     justifyContent: "center",
                                     flexWrap: "wrap",
-                                    marginBottom: "1.25rem",
+                                    marginBottom: "1.2rem",
                                 }}
                             >
-                                {TEMATICAS.map((item) => {
-                                    const activa = tematica === item.id;
-                                    return (
-                                        <button
-                                            key={item.id}
-                                            type="button"
-                                            onClick={() => setTematica(item.id)}
-                                            style={{
-                                                padding: "7px 14px",
-                                                borderRadius: "999px",
-                                                fontSize: "0.85rem",
-                                                fontWeight: 600,
-                                                cursor: "pointer",
-                                                border: `1px solid ${estiloColores.doradoChampagne}`,
-                                                backgroundColor: activa
+                                <button
+                                    type="button"
+                                    onClick={() => seleccionarObjeto("ninguno")}
+                                    style={{
+                                        padding: "6px 12px",
+                                        borderRadius: "999px",
+                                        fontSize: "0.8rem",
+                                        fontWeight: 600,
+                                        cursor: "pointer",
+                                        border: `1px solid ${estiloColores.rosaRubor}`,
+                                        backgroundColor:
+                                            objetoId === "ninguno"
+                                                ? estiloColores.paloDeRosa
+                                                : estiloColores.blancoHueso,
+                                        color: objetoId === "ninguno" ? "#ffffff" : "#5C3A3C",
+                                    }}
+                                >
+                                    Ninguno
+                                </button>
+                                {objetosConfig.map((obj) => (
+                                    <button
+                                        key={obj.id}
+                                        type="button"
+                                        onClick={() => seleccionarObjeto(obj.id)}
+                                        style={{
+                                            display: "inline-flex",
+                                            alignItems: "center",
+                                            gap: "6px",
+                                            padding: "5px 12px",
+                                            borderRadius: "999px",
+                                            fontSize: "0.8rem",
+                                            fontWeight: 600,
+                                            cursor: "pointer",
+                                            border: `1px solid ${estiloColores.doradoChampagne}`,
+                                            backgroundColor:
+                                                objetoId === obj.id
                                                     ? estiloColores.paloDeRosa
                                                     : estiloColores.blancoHueso,
-                                                color: activa ? "#ffffff" : "#5C3A3C",
+                                            color: objetoId === obj.id ? "#ffffff" : "#5C3A3C",
+                                        }}
+                                    >
+                                        <img
+                                            src={obj.archivo}
+                                            alt=""
+                                            style={{
+                                                width: "18px",
+                                                height: "18px",
+                                                objectFit: "contain",
                                             }}
-                                        >
-                                            {item.emoji} {item.etiqueta}
-                                        </button>
-                                    );
-                                })}
+                                        />
+                                        <span>{obj.etiqueta}</span>
+                                    </button>
+                                ))}
                             </div>
+
                             <textarea
                                 rows={2}
                                 value={mensaje}
                                 onChange={(e) => setMensaje(e.target.value)}
-                                placeholder={`Escribe una dedicatoria para ${general.nombre} (opcional)...`}
+                                placeholder="Escribe una dedicatoria para Mary (opcional)..."
                                 style={{
                                     width: "100%",
                                     padding: "0.75rem",
@@ -460,7 +678,6 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                     )}
                                 </button>
                             </div>
-
                             <div
                                 style={{
                                     display: "flex",
@@ -473,7 +690,7 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                     type="button"
                                     onClick={() => {
                                         setImagenOriginal(null);
-                                        setPreviewFinal("");
+                                        setFotoBaseUrl("");
                                     }}
                                     style={{
                                         display: "inline-flex",
@@ -511,14 +728,22 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                     }}
                                 >
                                     <Send size={16} />
-                                    <span>{subiendo ? "Guardando recuerdo..." : "Enviar recuerdo"}</span>
+                                    <span>
+                                        {subiendo ? "Guardando recuerdo..." : "Enviar recuerdo"}
+                                    </span>
                                 </button>
                             </div>
                         </div>
                     )}
 
                     {errorMsg && (
-                        <p style={{ color: "#b91c1c", fontSize: "0.85rem", marginTop: "0.85rem" }}>
+                        <p
+                            style={{
+                                color: "#b91c1c",
+                                fontSize: "0.85rem",
+                                marginTop: "0.85rem",
+                            }}
+                        >
                             {errorMsg}
                         </p>
                     )}
@@ -539,7 +764,9 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                             }}
                         >
                             <CheckCircle2 size={17} color="#15803d" />
-                            <span>¡Gracias! Tu foto y mensaje se enviaron con cariño a Mary.</span>
+                            <span>
+                                ¡Gracias! Tu foto y mensaje se enviaron con cariño a Mary.
+                            </span>
                         </div>
                     )}
                 </div>
@@ -582,14 +809,30 @@ export const CabinaFotos: React.FC<CabinaFotosProps> = ({
                                     <img
                                         src={rec.foto_url}
                                         alt={rec.nombre_familia}
-                                        style={{ width: "100%", height: "170px", objectFit: "cover" }}
+                                        style={{
+                                            width: "100%",
+                                            height: "170px",
+                                            objectFit: "cover",
+                                        }}
                                     />
                                     <div style={{ padding: "0.6rem 0.75rem" }}>
-                                        <strong style={{ color: "#5C3A3C", fontSize: "0.82rem", display: "block" }}>
+                                        <strong
+                                            style={{
+                                                color: "#5C3A3C",
+                                                fontSize: "0.82rem",
+                                                display: "block",
+                                            }}
+                                        >
                                             {rec.nombre_familia}
                                         </strong>
                                         {rec.mensaje && (
-                                            <p style={{ color: "#78716c", fontSize: "0.78rem", margin: "3px 0 0 0" }}>
+                                            <p
+                                                style={{
+                                                    color: "#78716c",
+                                                    fontSize: "0.78rem",
+                                                    margin: "3px 0 0 0",
+                                                }}
+                                            >
                                                 “{rec.mensaje}”
                                             </p>
                                         )}
