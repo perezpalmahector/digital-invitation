@@ -39,4 +39,13 @@ export interface InvitacionConfig {
     video: string;
     musica: string;
   };
+
+  cabinaFotos?: {
+    habilitada: boolean;
+    soloFamiliasPrueba: boolean;
+    familiasPruebaIds: string[];
+    mostrarGaleriaPublica: boolean;
+    titulo: string;
+    subtitulo: string;
+  };
 }

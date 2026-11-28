@@ -2,11 +2,12 @@ import express from "express";
 import cors from "cors";
 import serverless from "serverless-http";
 import familiasRoutes from "../../server/src/routes/familias.routes";
+import recuerdosRoutes from "../../server/src/routes/recuerdos.routes";
 
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "5mb" }));
 
 const router = express.Router();
 
@@ -18,6 +19,7 @@ router.get("/health", (_req, res) => {
 });
 
 router.use("/familias", familiasRoutes);
+router.use("/recuerdos", recuerdosRoutes);
 
 app.use("/api", router);
 app.use("/.netlify/functions/api", router);

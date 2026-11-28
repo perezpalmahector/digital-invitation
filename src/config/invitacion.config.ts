@@ -162,6 +162,15 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
       clabe: "0120 0000 0000 0000 00",
     },
   },
+  cabinaFotos: {
+    habilitada: true,
+    soloFamiliasPrueba: true,
+    familiasPruebaIds: ["FAM-1794614400001008"],
+    mostrarGaleriaPublica: true,
+    titulo: "Recuerdo Fotográfico",
+    subtitulo:
+      "Tómate una selfie especial, elige un marco temático y déjale un recuerdo inolvidable a Mary.",
+  },
 
   ubicaciones: {
     ceremonia: {

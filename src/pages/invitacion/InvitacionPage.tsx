@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Volume2, VolumeX } from "lucide-react";
 
-// Importar arriba:
 import AlertaConfirmacionCircular from "../../components/invitacion/AlertaConfirmacionCircular";
 import SobreAnimado from "../../components/sobre/SobreAnimado";
 import Inicio from "../../components/invitacion/Inicio";
@@ -14,6 +13,7 @@ import CodigoVestimenta from "../../components/invitacion/CodigoVestimenta";
 import VideoRecuerdo from "../../components/invitacion/VideoRecuerdo";
 import Galeria from "../../components/invitacion/Galeria";
 import MesaRegalos from "../../components/invitacion/MesaRegalos";
+import CabinaFotos from "../../components/invitacion/CabinaFotos";
 import Confirmacion from "../../components/invitacion/Confirmacion";
 
 import { obtenerFamiliaPorId } from "../../services/familias.service";
@@ -209,6 +209,11 @@ const InvitacionPage = () => {
                     <Galeria />
 
                     <MesaRegalos />
+
+                    <CabinaFotos
+                        familiaId={familia?.id}
+                        nombreFamilia={familia?.familia}
+                    />
 
                     <Confirmacion
                         familiaId={familia?.id}
