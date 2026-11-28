@@ -181,11 +181,6 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
         etiqueta: "Marco enredados",
         archivo: "/images/cabina/marcos/marco-enredados.png",
       },
-      {
-        id: "marco-corazon",
-        etiqueta: "Marco corazón",
-        archivo: "/images/cabina/marcos/marco-corazon.png",
-      },
     ],
     objetos: [
       {
