@@ -107,7 +107,7 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
     whatsapp: "5217714900743",
     telefono: "5217714900743",
     fechaLimiteConfirmacion: "2026-12-10",
-    diasAnticipacionAlerta: 20,
+    diasAnticipacionAlerta: 5,
     mostrarAlertaConfirmacion: true,
   },
 
