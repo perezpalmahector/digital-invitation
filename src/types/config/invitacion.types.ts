@@ -30,6 +30,8 @@ export interface InvitacionConfig {
     whatsapp: string;
     telefono: string;
     fechaLimiteConfirmacion: string;
+    diasAnticipacionAlerta?: number;
+    mostrarAlertaConfirmacion?: boolean;
   };
 
   multimedia: {

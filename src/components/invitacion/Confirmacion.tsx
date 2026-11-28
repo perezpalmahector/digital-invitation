@@ -3,19 +3,25 @@ import { MessageCircle, CheckCircle2, XCircle, Users } from "lucide-react";
 import { invitacionConfig } from "../../config/invitacion.config";
 import { actualizarFamilia } from "../../services/familias.service";
 
+// En ConfirmacionProps:
 interface ConfirmacionProps {
     familiaId?: string;
     nombreFamilia?: string;
     adultos?: number;
     ninos?: number;
+    onEstadoActualizado?: (nuevoEstado: "confirmada" | "cancelada") => void;
 }
 
+
+// En la desestructuración de props:
 export const Confirmacion: React.FC<ConfirmacionProps> = ({
     familiaId,
     nombreFamilia = "Invitado Especial",
     adultos = 1,
     ninos = 0,
+    onEstadoActualizado,
 }) => {
+
     const { contacto, general, personalizacion } = invitacionConfig;
     const [visible, setVisible] = useState(false);
     const seccionRef = useRef<HTMLElement | null>(null);
@@ -70,6 +76,7 @@ export const Confirmacion: React.FC<ConfirmacionProps> = ({
                         ? { mensajeFamilia: mensajePersonal.trim() }
                         : {}),
                 });
+                onEstadoActualizado?.(nuevoEstado);
             } catch (error) {
                 console.error("No se pudo actualizar el estado en BD:", error);
             } finally {
@@ -410,9 +417,19 @@ export const Confirmacion: React.FC<ConfirmacionProps> = ({
                             }}
                         >
                             Favor de confirmar antes del{" "}
-                            <strong>{contacto.fechaLimiteConfirmacion}</strong>.
+                            <strong style={{ textTransform: "capitalize" }}>
+                                {new Date(
+                                    `${contacto.fechaLimiteConfirmacion}T12:00:00`
+                                ).toLocaleDateString("es-MX", {
+                                    day: "numeric",
+                                    month: "long",
+                                    year: "numeric",
+                                })}
+                            </strong>
+                            .
                         </p>
                     )}
+
                 </div>
             </div>
         </section>

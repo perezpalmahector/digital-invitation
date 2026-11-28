@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Volume2, VolumeX } from "lucide-react";
 
+// Importar arriba:
+import AlertaConfirmacionCircular from "../../components/invitacion/AlertaConfirmacionCircular";
 import SobreAnimado from "../../components/sobre/SobreAnimado";
 import Inicio from "../../components/invitacion/Inicio";
 import FechaBoleto from "../../components/invitacion/FechaBoleto";
@@ -172,6 +174,7 @@ const InvitacionPage = () => {
                         <span>{reproduciendo ? "Música" : "Reproducir"}</span>
                     </button>
 
+                    <AlertaConfirmacionCircular estadoFamilia={familia?.estado} />
                     <Inicio
                         nombre={general.nombre}
                         nombreCompleto={general.nombreCompleto}
@@ -208,9 +211,15 @@ const InvitacionPage = () => {
                     <MesaRegalos />
 
                     <Confirmacion
+                        familiaId={familia?.id}
                         nombreFamilia={familia?.familia}
                         adultos={familia?.adultos}
                         ninos={familia?.ninos}
+                        onEstadoActualizado={(nuevoEstado) =>
+                            setFamilia((prev) =>
+                                prev ? { ...prev, estado: nuevoEstado } : prev
+                            )
+                        }
                     />
                 </main>
             )}
