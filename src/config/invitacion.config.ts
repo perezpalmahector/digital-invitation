@@ -164,7 +164,7 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
   },
   cabinaFotos: {
     habilitada: true,
-    soloFamiliasPrueba: true,
+    soloFamiliasPrueba: false,
     familiasPruebaIds: ["FAM-1794614400001008"],
     mostrarGaleriaPublica: true,
     titulo: "Recuerdo Fotográfico",
