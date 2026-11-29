@@ -447,7 +447,7 @@ Por favor, confirmen su asistencia dentro de la invitación. ¡Los esperamos con
                     />
 
                     <p className="mt-3">
-                        Consultando familias desde Google Drive...
+                        Consultando familias ...
                     </p>
 
                 </div>
