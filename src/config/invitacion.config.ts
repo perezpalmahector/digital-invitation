@@ -178,6 +178,11 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
         archivo: "/images/cabina/marcos/marco-rectangular.png",
       },
       {
+        id: "marco-globos",
+        etiqueta: "Marco Globos",
+        archivo: "/images/cabina/marcos/marco-globos.png",
+      },
+      {
         id: "marco-enredados",
         etiqueta: "Marco enredados",
         archivo: "/images/cabina/marcos/marco-enredados.png",
@@ -185,9 +190,23 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
     ],
     objetos: [
       {
+        id: "bigote",
+        etiqueta: "Bigote",
+        archivo: "/images/cabina/objetos/bigote.png",
+        escalaInicial: 0.36,
+        posYInicial: 0.16,
+      },
+      {
+        id: "afro",
+        etiqueta: "Afro",
+        archivo: "/images/cabina/objetos/afro.png",
+        escalaInicial: 0.36,
+        posYInicial: 0.16,
+      },
+      {
         id: "corona",
         etiqueta: "Corona",
-        archivo: "/images/cabina/objetos/Corona.png",
+        archivo: "/images/cabina/objetos/corona.png",
         escalaInicial: 0.36,
         posYInicial: 0.16,
       },
