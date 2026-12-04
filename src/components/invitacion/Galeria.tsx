@@ -3,9 +3,12 @@ import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { invitacionConfig } from "../../config/invitacion.config";
 
 export const Galeria: React.FC = () => {
-    const { galeria, personalizacion } = invitacionConfig;
+    const { galeria, personalizacion, general } = invitacionConfig;
     const [fotoSeleccionada, setFotoSeleccionada] = useState<number | null>(null);
     const [visible, setVisible] = useState(false);
+    const [cantidadVisible, setCantidadVisible] = useState(8);
+    const [imagenesCargadas, setImagenesCargadas] = useState<Record<string, boolean>>({});
+    const [cargandoModal, setCargandoModal] = useState(false);
     const seccionRef = useRef<HTMLElement | null>(null);
 
     const colores = {
@@ -22,9 +25,12 @@ export const Galeria: React.FC = () => {
 
         const observer = new IntersectionObserver(
             ([entry]) => {
-                setVisible(entry.isIntersecting);
+                if (entry.isIntersecting) {
+                    setVisible(true);
+                    observer.disconnect();
+                }
             },
-            { threshold: 0.12 }
+            { threshold: 0.1 }
         );
 
         observer.observe(elemento);
@@ -43,8 +49,21 @@ export const Galeria: React.FC = () => {
         (nombre) => `${galeria.carpeta}/${nombre}`
     );
 
+    const imagenesMostradas = rutasImagenes.slice(0, cantidadVisible);
+    const hayMasFotos = cantidadVisible < rutasImagenes.length;
+
+    const marcarComoCargada = (src: string) => {
+        setImagenesCargadas((prev) => ({ ...prev, [src]: true }));
+    };
+
+    const abrirModal = (idx: number) => {
+        setCargandoModal(true);
+        setFotoSeleccionada(idx);
+    };
+
     const anteriorFoto = () => {
         if (fotoSeleccionada === null) return;
+        setCargandoModal(true);
         setFotoSeleccionada(
             fotoSeleccionada === 0
                 ? rutasImagenes.length - 1
@@ -54,12 +73,30 @@ export const Galeria: React.FC = () => {
 
     const siguienteFoto = () => {
         if (fotoSeleccionada === null) return;
+        setCargandoModal(true);
         setFotoSeleccionada(
             fotoSeleccionada === rutasImagenes.length - 1
                 ? 0
                 : fotoSeleccionada + 1
         );
     };
+
+    useEffect(() => {
+        if (fotoSeleccionada === null) return;
+        document.body.style.overflow = "hidden";
+
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setFotoSeleccionada(null);
+            if (e.key === "ArrowLeft") anteriorFoto();
+            if (e.key === "ArrowRight") siguienteFoto();
+        };
+
+        window.addEventListener("keydown", onKeyDown);
+        return () => {
+            document.body.style.overflow = "";
+            window.removeEventListener("keydown", onKeyDown);
+        };
+    }, [fotoSeleccionada]);
 
     return (
         <section
@@ -77,54 +114,80 @@ export const Galeria: React.FC = () => {
                 .gal-header {
                     opacity: 0;
                     transform: translateY(18px);
-                    transition: opacity 0.8s ease, transform 0.8s ease;
+                    transition: opacity 0.7s ease, transform 0.7s ease;
                 }
                 .gal-sec--activa .gal-header {
                     opacity: 1;
                     transform: translateY(0);
                 }
 
+                .gal-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+                    gap: 1.25rem;
+                }
+                @media (max-width: 600px) {
+                    .gal-grid {
+                        grid-template-columns: repeat(2, 1fr);
+                        gap: 0.75rem;
+                    }
+                    .gal-img-wrap {
+                        height: 190px !important;
+                    }
+                }
+
                 .gal-marco {
                     opacity: 0;
-                    transform: translateY(28px) rotate(-2deg) scale(0.96);
-                    transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
-                                transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
-                                box-shadow 0.35s ease,
-                                border-color 0.35s ease;
-                }
-                .gal-marco:nth-child(even) {
-                    transform: translateY(28px) rotate(2deg) scale(0.96);
+                    transform: translateY(22px) scale(0.97);
+                    transition: opacity 0.6s ease,
+                                transform 0.6s ease,
+                                box-shadow 0.3s ease,
+                                border-color 0.3s ease;
                 }
                 .gal-sec--activa .gal-marco {
                     opacity: 1;
-                    transform: translateY(0) rotate(0deg) scale(1);
+                    transform: translateY(0) scale(1);
                 }
                 .gal-marco:hover {
-                    transform: translateY(-6px) !important;
+                    transition-delay: 0s !important;
+                    transform: translateY(-5px) !important;
                     border-color: ${colores.doradoChampagne} !important;
                     box-shadow: 0 14px 28px rgba(181, 115, 120, 0.2) !important;
                 }
 
                 .gal-img {
-                    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-                                filter 0.4s ease;
+                    transition: transform 0.5s ease, opacity 0.45s ease;
                 }
                 .gal-marco:hover .gal-img {
-                    transform: scale(1.07);
-                    filter: brightness(1.03);
+                    transform: scale(1.06);
                 }
 
+                .gal-skeleton {
+                    background: linear-gradient(
+                        90deg,
+                        ${colores.cremaMarfil} 25%,
+                        ${colores.blancoHueso} 50%,
+                        ${colores.cremaMarfil} 75%
+                    );
+                    background-size: 200% 100%;
+                    animation: galShimmer 1.4s infinite linear;
+                }
+
+                @keyframes galShimmer {
+                    0% { background-position: 200% 0; }
+                    100% { background-position: -200% 0; }
+                }
                 .gal-modal-fondo {
-                    animation: galFadeFondo 0.3s ease forwards;
+                    animation: galFadeFondo 0.25s ease forwards;
                 }
                 .gal-modal-foto {
-                    animation: galZoomFoto 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+                    animation: galZoomFoto 0.3s ease forwards;
                 }
                 .gal-modal-btn {
-                    transition: transform 0.25s ease, background-color 0.25s ease, color 0.25s ease;
+                    transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
                 }
                 .gal-modal-btn:hover {
-                    transform: scale(1.12);
+                    transform: scale(1.1);
                     background-color: ${colores.doradoChampagne} !important;
                     color: #ffffff !important;
                 }
@@ -134,10 +197,11 @@ export const Galeria: React.FC = () => {
                     to { opacity: 1; }
                 }
                 @keyframes galZoomFoto {
-                    from { opacity: 0; transform: scale(0.92); }
+                    from { opacity: 0; transform: scale(0.94); }
                     to { opacity: 1; transform: scale(1); }
                 }
             `}</style>
+
             <div style={{ maxWidth: "960px", margin: "0 auto" }}>
                 <div className="gal-header">
                     <span
@@ -178,47 +242,109 @@ export const Galeria: React.FC = () => {
                     </div>
                 </div>
 
-                <div
-                    style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
-                        gap: "1.25rem",
-                    }}
-                >
-                    {rutasImagenes.map((src, idx) => (
+                <div className="gal-grid">
+                    {imagenesMostradas.map((src, idx) => {
+                        const yaCargo = !!imagenesCargadas[src];
+
+                        return (
+                            <button
+                                key={src}
+                                type="button"
+                                onClick={() => abrirModal(idx)}
+                                className="gal-marco"
+                                style={{
+                                    padding: "8px",
+                                    backgroundColor: colores.blancoHueso,
+                                    border: `1px solid ${colores.rosaRubor}`,
+                                    borderRadius: "0.85rem",
+                                    boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+                                    cursor: "pointer",
+                                    overflow: "hidden",
+                                    transitionDelay: `${(idx % 4) * 0.08}s`,
+                                }}
+                            >
+                                <div
+                                    className="gal-img-wrap"
+                                    style={{
+                                        position: "relative",
+                                        width: "100%",
+                                        height: "280px",
+                                        borderRadius: "0.6rem",
+                                        overflow: "hidden",
+                                    }}
+                                >
+                                    {!yaCargo && (
+                                        <div
+                                            className="gal-skeleton"
+                                            style={{
+                                                position: "absolute",
+                                                inset: 0,
+                                                display: "flex",
+                                                flexDirection: "column",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                gap: "6px",
+                                                color: colores.paloDeRosa,
+                                                fontSize: "0.8rem",
+                                                fontWeight: 500,
+                                                letterSpacing: "0.06em",
+                                            }}
+                                        >
+                                            <span style={{ color: colores.doradoChampagne, fontSize: "1rem" }}>✦</span>
+                                            <span>Cargando...</span>
+                                        </div>
+                                    )}
+
+                                    <img
+                                        src={src}
+                                        alt={`Galería ${general.nombre} ${idx + 1}`}
+                                        loading="lazy"
+                                        decoding="async"
+                                        onLoad={() => marcarComoCargada(src)}
+                                        onError={() => marcarComoCargada(src)}
+                                        className="gal-img"
+                                        style={{
+                                            width: "100%",
+                                            height: "100%",
+                                            objectFit: "cover",
+                                            display: "block",
+                                            opacity: yaCargo ? 1 : 0,
+                                        }}
+                                    />
+                                </div>
+                            </button>
+                        );
+                    })}
+                </div>
+
+                {hayMasFotos && (
+                    <div style={{ marginTop: "2.25rem" }}>
                         <button
-                            key={src}
                             type="button"
-                            onClick={() => setFotoSeleccionada(idx)}
-                            className="gal-marco"
+                            onClick={() =>
+                                setCantidadVisible((prev) =>
+                                    Math.min(prev + 9, rutasImagenes.length)
+                                )
+                            }
                             style={{
-                                padding: "8px",
                                 backgroundColor: colores.blancoHueso,
-                                border: `1px solid ${colores.rosaRubor}`,
-                                borderRadius: "0.85rem",
-                                boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+                                color: colores.paloDeRosa,
+                                border: `1.5px solid ${colores.doradoChampagne}`,
+                                padding: "0.75rem 2rem",
+                                borderRadius: "999px",
+                                fontSize: "0.9rem",
+                                fontWeight: 600,
+                                letterSpacing: "0.04em",
                                 cursor: "pointer",
-                                overflow: "hidden",
-                                transitionDelay: `${0.1 + idx * 0.12}s`,
+                                boxShadow: "0 4px 14px rgba(0,0,0,0.06)",
                             }}
                         >
-                            <img
-                                src={src}
-                                alt={`Galería Mary ${idx + 1}`}
-                                loading="lazy"
-                                className="gal-img"
-                                style={{
-                                    width: "100%",
-                                    height: "280px",
-                                    objectFit: "cover",
-                                    borderRadius: "0.6rem",
-                                    display: "block",
-                                }}
-                            />
+                            Ver más momentos ({rutasImagenes.length - cantidadVisible} restantes)
                         </button>
-                    ))}
-                </div>
+                    </div>
+                )}
             </div>
+
             {fotoSeleccionada !== null && (
                 <div
                     onClick={() => setFotoSeleccionada(null)}
@@ -226,7 +352,7 @@ export const Galeria: React.FC = () => {
                     style={{
                         position: "fixed",
                         inset: 0,
-                        backgroundColor: "rgba(28, 25, 23, 0.88)",
+                        backgroundColor: "rgba(28, 25, 23, 0.9)",
                         zIndex: 9999,
                         display: "flex",
                         alignItems: "center",
@@ -253,6 +379,7 @@ export const Galeria: React.FC = () => {
                             alignItems: "center",
                             justifyContent: "center",
                             cursor: "pointer",
+                            zIndex: 2,
                         }}
                     >
                         <X size={20} />
@@ -267,6 +394,8 @@ export const Galeria: React.FC = () => {
                         aria-label="Foto anterior"
                         className="gal-modal-btn"
                         style={{
+                            position: "absolute",
+                            left: "16px",
                             backgroundColor: colores.blancoHueso,
                             color: "#5C3A3C",
                             border: "none",
@@ -277,23 +406,45 @@ export const Galeria: React.FC = () => {
                             alignItems: "center",
                             justifyContent: "center",
                             cursor: "pointer",
-                            marginRight: "10px",
+                            zIndex: 2,
                         }}
                     >
                         <ChevronLeft size={22} />
                     </button>
+
+                    {cargandoModal && (
+                        <div
+                            style={{
+                                position: "absolute",
+                                color: colores.blancoHueso,
+                                fontSize: "0.9rem",
+                                letterSpacing: "0.08em",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "8px",
+                            }}
+                        >
+                            <span style={{ color: colores.doradoChampagne }}>✦</span>
+                            <span>Cargando foto...</span>
+                        </div>
+                    )}
 
                     <img
                         key={fotoSeleccionada}
                         src={rutasImagenes[fotoSeleccionada]}
                         alt={`Foto ampliada ${fotoSeleccionada + 1}`}
                         onClick={(e) => e.stopPropagation()}
+                        onLoad={() => setCargandoModal(false)}
+                        onError={() => setCargandoModal(false)}
                         className="gal-modal-foto"
                         style={{
-                            maxWidth: "82vw",
+                            maxWidth: "88vw",
                             maxHeight: "82vh",
                             borderRadius: "0.75rem",
                             border: `2px solid ${colores.doradoChampagne}`,
+                            objectFit: "contain",
+                            opacity: cargandoModal ? 0.2 : 1,
+                            transition: "opacity 0.25s ease",
                         }}
                     />
 
@@ -306,6 +457,8 @@ export const Galeria: React.FC = () => {
                         aria-label="Foto siguiente"
                         className="gal-modal-btn"
                         style={{
+                            position: "absolute",
+                            right: "16px",
                             backgroundColor: colores.blancoHueso,
                             color: "#5C3A3C",
                             border: "none",
@@ -316,11 +469,23 @@ export const Galeria: React.FC = () => {
                             alignItems: "center",
                             justifyContent: "center",
                             cursor: "pointer",
-                            marginLeft: "10px",
+                            zIndex: 2,
                         }}
                     >
                         <ChevronRight size={22} />
                     </button>
+
+                    <div
+                        style={{
+                            position: "absolute",
+                            bottom: "18px",
+                            color: colores.blancoHueso,
+                            fontSize: "0.85rem",
+                            letterSpacing: "0.1em",
+                        }}
+                    >
+                        {fotoSeleccionada + 1} / {rutasImagenes.length}
+                    </div>
                 </div>
             )}
         </section>
