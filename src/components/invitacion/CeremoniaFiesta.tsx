@@ -2,10 +2,19 @@ import React, { useEffect, useRef, useState } from "react";
 import { Church, PartyPopper, Clock, MapPin, ExternalLink } from "lucide-react";
 import { invitacionConfig } from "../../config/invitacion.config";
 
+const formatearHora = (hora?: string): string => {
+    if (!hora || !hora.trim()) return "";
+    const limpia = hora.trim();
+    if (/^\d{1,2}:\d{2}$/.test(limpia)) {
+        return `${limpia} hrs`;
+    }
+    return limpia;
+};
+
 export const CeremoniaFiesta: React.FC = () => {
     const [visible, setVisible] = useState(false);
     const seccionRef = useRef<HTMLElement | null>(null);
-    const ubicaciones = invitacionConfig.ubicaciones;
+    const { ubicaciones, evento } = invitacionConfig;
 
     const colores = {
         paloDeRosa: invitacionConfig.colores?.paloDeRosa ?? "#D59A9E",
@@ -34,8 +43,20 @@ export const CeremoniaFiesta: React.FC = () => {
         return null;
     }
 
-    const eventos = [ubicaciones.ceremonia, ubicaciones.recepcion];
+    const horaGeneral = formatearHora(evento?.hora);
 
+    const eventos = [
+        {
+            ...ubicaciones.ceremonia,
+            horaMostrada:
+                formatearHora(ubicaciones.ceremonia.hora) || horaGeneral,
+        },
+        {
+            ...ubicaciones.recepcion,
+            horaMostrada:
+                formatearHora(ubicaciones.recepcion.hora) || horaGeneral,
+        },
+    ];
     return (
         <section
             ref={seccionRef}
@@ -207,7 +228,11 @@ export const CeremoniaFiesta: React.FC = () => {
                                             border: `1px solid ${colores.doradoChampagne}`,
                                         }}
                                     >
-                                        {esCeremonia ? <Church size={28} strokeWidth={1.8} /> : <PartyPopper size={28} strokeWidth={1.8} />}
+                                        {esCeremonia ? (
+                                            <Church size={28} strokeWidth={1.8} />
+                                        ) : (
+                                            <PartyPopper size={28} strokeWidth={1.8} />
+                                        )}
                                     </div>
 
                                     <span
@@ -235,36 +260,56 @@ export const CeremoniaFiesta: React.FC = () => {
                                         {item.lugar}
                                     </h3>
 
-                                    <div
-                                        style={{
-                                            display: "inline-flex",
-                                            alignItems: "center",
-                                            gap: "6px",
-                                            backgroundColor: colores.cremaMarfil,
-                                            padding: "6px 14px",
-                                            borderRadius: "9999px",
-                                            color: "#5C3A3C",
-                                            fontSize: "0.875rem",
-                                            fontWeight: 600,
-                                            marginBottom: "1rem",
-                                        }}
-                                    >
-                                        <Clock size={15} color={colores.doradoChampagne} />
-                                        <span>{item.hora}</span>
-                                    </div>
+                                    {item.horaMostrada && (
+                                        <div
+                                            style={{
+                                                display: "inline-flex",
+                                                alignItems: "center",
+                                                gap: "6px",
+                                                backgroundColor: colores.cremaMarfil,
+                                                padding: "6px 14px",
+                                                borderRadius: "9999px",
+                                                color: "#5C3A3C",
+                                                fontSize: "0.875rem",
+                                                fontWeight: 600,
+                                                marginBottom: "1rem",
+                                            }}
+                                        >
+                                            <Clock size={15} color={colores.doradoChampagne} />
+                                            <span>{item.horaMostrada}</span>
+                                        </div>
+                                    )}
 
                                     <p
                                         style={{
                                             color: "#57534e",
                                             fontSize: "0.95rem",
                                             lineHeight: 1.6,
-                                            margin: "0 auto 1.5rem auto",
+                                            margin: item.referencia
+                                                ? "0 auto 0.5rem auto"
+                                                : "0 auto 1.5rem auto",
                                             maxWidth: "320px",
                                         }}
                                     >
                                         {item.direccion}
                                     </p>
+
+                                    {item.referencia && (
+                                        <p
+                                            style={{
+                                                color: "#78716c",
+                                                fontSize: "0.82rem",
+                                                fontStyle: "italic",
+                                                lineHeight: 1.5,
+                                                margin: "0 auto 1.5rem auto",
+                                                maxWidth: "300px",
+                                            }}
+                                        >
+                                            ({item.referencia})
+                                        </p>
+                                    )}
                                 </div>
+
                                 <div
                                     style={{
                                         display: "flex",
@@ -274,29 +319,31 @@ export const CeremoniaFiesta: React.FC = () => {
                                         maxWidth: "240px",
                                     }}
                                 >
-                                    <a
-                                        href={item.mapaUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="cf-btn-mapa"
-                                        style={{
-                                            display: "inline-flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            gap: "8px",
-                                            backgroundColor: colores.paloDeRosa,
-                                            color: colores.blancoHueso,
-                                            textDecoration: "none",
-                                            padding: "10px 18px",
-                                            borderRadius: "9999px",
-                                            fontSize: "0.875rem",
-                                            fontWeight: 600,
-                                            boxShadow: "0 2px 8px rgba(213, 154, 158, 0.35)",
-                                        }}
-                                    >
-                                        <MapPin size={16} className="cf-pin" />
-                                        <span>Ver ubicación</span>
-                                    </a>
+                                    {item.mapaUrl && (
+                                        <a
+                                            href={item.mapaUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="cf-btn-mapa"
+                                            style={{
+                                                display: "inline-flex",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                gap: "8px",
+                                                backgroundColor: colores.paloDeRosa,
+                                                color: colores.blancoHueso,
+                                                textDecoration: "none",
+                                                padding: "10px 18px",
+                                                borderRadius: "9999px",
+                                                fontSize: "0.875rem",
+                                                fontWeight: 600,
+                                                boxShadow: "0 2px 8px rgba(213, 154, 158, 0.35)",
+                                            }}
+                                        >
+                                            <MapPin size={16} className="cf-pin" />
+                                            <span>Ver ubicación</span>
+                                        </a>
+                                    )}
 
                                     {item.sitioWeb && (
                                         <a
@@ -319,7 +366,11 @@ export const CeremoniaFiesta: React.FC = () => {
                                                 fontWeight: 500,
                                             }}
                                         >
-                                            <span>Sitio de la parroquia</span>
+                                            <span>
+                                                {esCeremonia
+                                                    ? "Sitio de la parroquia"
+                                                    : "Sitio del lugar"}
+                                            </span>
                                             <ExternalLink size={13} />
                                         </a>
                                     )}
