@@ -237,7 +237,7 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
       tipo: "ceremonia",
       titulo: "Ceremonia Religiosa",
       lugar: "Parroquia de Nuestra Señora de los Ángeles",
-      hora: "5:00 PM (17:00 hrs)",
+      hora: "6:00 PM (18:00 hrs)",
       direccion:
         "Monumentos Coloniales 5, SAHOP Chacón, 42186 Mineral de la Reforma, Hgo.",
       mapaUrl:
