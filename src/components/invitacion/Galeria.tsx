@@ -30,7 +30,7 @@ export const Galeria: React.FC = () => {
                     observer.disconnect();
                 }
             },
-            { threshold: 0.1 }
+            { threshold: 0.12 }
         );
 
         observer.observe(elemento);
@@ -114,7 +114,7 @@ export const Galeria: React.FC = () => {
                 .gal-header {
                     opacity: 0;
                     transform: translateY(18px);
-                    transition: opacity 0.7s ease, transform 0.7s ease;
+                    transition: opacity 0.8s ease, transform 0.8s ease;
                 }
                 .gal-sec--activa .gal-header {
                     opacity: 1;
@@ -123,7 +123,7 @@ export const Galeria: React.FC = () => {
 
                 .gal-grid {
                     display: grid;
-                    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+                    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
                     gap: 1.25rem;
                 }
                 @media (max-width: 600px) {
@@ -138,28 +138,34 @@ export const Galeria: React.FC = () => {
 
                 .gal-marco {
                     opacity: 0;
-                    transform: translateY(22px) scale(0.97);
-                    transition: opacity 0.6s ease,
-                                transform 0.6s ease,
-                                box-shadow 0.3s ease,
-                                border-color 0.3s ease;
+                    transform: translateY(28px) rotate(-2deg) scale(0.96);
+                    transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                                transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                                box-shadow 0.35s ease,
+                                border-color 0.35s ease;
+                }
+                .gal-marco:nth-child(even) {
+                    transform: translateY(28px) rotate(2deg) scale(0.96);
                 }
                 .gal-sec--activa .gal-marco {
                     opacity: 1;
-                    transform: translateY(0) scale(1);
+                    transform: translateY(0) rotate(0deg) scale(1);
                 }
                 .gal-marco:hover {
                     transition-delay: 0s !important;
-                    transform: translateY(-5px) !important;
+                    transform: translateY(-6px) !important;
                     border-color: ${colores.doradoChampagne} !important;
                     box-shadow: 0 14px 28px rgba(181, 115, 120, 0.2) !important;
                 }
 
                 .gal-img {
-                    transition: transform 0.5s ease, opacity 0.45s ease;
+                    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                                filter 0.4s ease,
+                                opacity 0.45s ease;
                 }
                 .gal-marco:hover .gal-img {
-                    transform: scale(1.06);
+                    transform: scale(1.07);
+                    filter: brightness(1.03);
                 }
 
                 .gal-skeleton {
@@ -178,16 +184,16 @@ export const Galeria: React.FC = () => {
                     100% { background-position: -200% 0; }
                 }
                 .gal-modal-fondo {
-                    animation: galFadeFondo 0.25s ease forwards;
+                    animation: galFadeFondo 0.3s ease forwards;
                 }
                 .gal-modal-foto {
-                    animation: galZoomFoto 0.3s ease forwards;
+                    animation: galZoomFoto 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
                 }
                 .gal-modal-btn {
-                    transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+                    transition: transform 0.25s ease, background-color 0.25s ease, color 0.25s ease;
                 }
                 .gal-modal-btn:hover {
-                    transform: scale(1.1);
+                    transform: scale(1.12);
                     background-color: ${colores.doradoChampagne} !important;
                     color: #ffffff !important;
                 }
@@ -197,7 +203,7 @@ export const Galeria: React.FC = () => {
                     to { opacity: 1; }
                 }
                 @keyframes galZoomFoto {
-                    from { opacity: 0; transform: scale(0.94); }
+                    from { opacity: 0; transform: scale(0.92); }
                     to { opacity: 1; transform: scale(1); }
                 }
             `}</style>
@@ -260,7 +266,7 @@ export const Galeria: React.FC = () => {
                                     boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
                                     cursor: "pointer",
                                     overflow: "hidden",
-                                    transitionDelay: `${(idx % 4) * 0.08}s`,
+                                    transitionDelay: `${0.1 + (idx % 4) * 0.12}s`,
                                 }}
                             >
                                 <div
@@ -316,7 +322,6 @@ export const Galeria: React.FC = () => {
                         );
                     })}
                 </div>
-
                 {hayMasFotos && (
                     <div style={{ marginTop: "2.25rem" }}>
                         <button
