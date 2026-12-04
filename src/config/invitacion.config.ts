@@ -87,7 +87,7 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
 
   evento: {
     fecha: "2026-12-18",
-    hora: "17:00",
+    hora: "18:00",
     zonaHoraria: "America/Mexico_City",
   },
 
@@ -146,6 +146,14 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
       "gallery-16.jpg",
       "gallery-17.jpg",
       "gallery-18.jpg",
+      "gallery-19.jpg",
+      "gallery-20.jpg",
+      "gallery-21.jpg",
+      "gallery-22.jpg",
+      "gallery-23.jpg",
+      "gallery-24.jpg",
+      "gallery-25.jpg",
+      "gallery-26.jpg",
     ],
   },
 
@@ -281,21 +289,21 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
 
   itinerario: [
     {
-      hora: "5:00 PM",
+      hora: "6:00 PM",
       titulo: "Ceremonia Religiosa",
       descripcion:
         "Misa de acción de gracias en la Parroquia de Nuestra Señora de los Ángeles.",
       icono: "iglesia",
     },
     {
-      hora: "6:30 PM",
+      hora: "7:30 PM",
       titulo: "Recepción y Bienvenida",
       descripcion:
         'Llegada de invitados al Salón "Los Pinos" y cóctel de bienvenida.',
       icono: "recepcion",
     },
     {
-      hora: "7:30 PM",
+      hora: "8:00 PM",
       titulo: "Cena",
       descripcion:
         "Degustación de banquete preparado especialmente para ustedes.",
@@ -303,19 +311,19 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
     },
 
     {
-      hora: "8:30 PM",
+      hora: "9:00 PM",
       titulo: "Presentación y Vals",
       descripcion: "Entrada oficial de Mary, vals familiar y momento especial.",
       icono: "vals",
     },
     {
-      hora: "9:30 PM",
+      hora: "10:00 PM",
       titulo: "Brindis de Honor",
       descripcion: "Palabras de agradecimiento y brindis por esta nueva etapa.",
       icono: "brindis",
     },
     {
-      hora: "10:00 PM",
+      hora: "10:30 PM",
       titulo: "¡A Bailar!",
       descripcion: "Apertura de pista y fiesta toda la noche.",
       icono: "baile",
