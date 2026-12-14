@@ -247,11 +247,11 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
     recepcion: {
       tipo: "recepcion",
       titulo: "Recepción",
-      lugar: 'Salón "Los Pinos"',
+      lugar: 'Salón "Jardín Jemssa"',
       hora: "Al terminar la ceremonia",
       direccion:
-        "Av. 24 de Febrero 9 A, El Saucillo, 42186 Mineral de la Reforma, Hgo.",
-      mapaUrl: "https://maps.app.goo.gl/mLB5yithnJQjA2ccA?g_st=iw",
+        "Calle revolucionarios 4, Lomca Bonita, 42088, Pachuca de Soto, Hgo.",
+      mapaUrl: "https://goo.gl/maps/HQUgvhU9vnF2",
     },
   },
 
