@@ -250,7 +250,7 @@ export const invitacionConfig: InvitacionConfigConMensajes = {
       lugar: 'Salón "Jardín Jemssa"',
       hora: "Al terminar la ceremonia",
       direccion:
-        "Calle revolucionarios 4, Loma Bonita, 42088, Pachuca de Soto, Hgo.",
+        "Calle revolucionarios 4, Loma Bonita, 42088, Pachuca de Soto, Hgo. Pasándo las Torres de la universidad a un kilómetro 300 del lado izquierdo atrás de una gasolinería marca shell.",
       mapaUrl: "https://goo.gl/maps/HQUgvhU9vnF2",
     },
   },
